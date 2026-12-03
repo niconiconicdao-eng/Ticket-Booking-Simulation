@@ -281,7 +281,7 @@ public class TicketBookingSimulation {
                         cinemaSeatName[movieChoice][scheduleChoice][seatNumber - 1] = reservationName;
                         bookedSeats[seatsReserved] = seatNumber;
                     }
-                    GetPrice(movieChoice, scheduleChoice, reservationName, numberOfSeats, bookedSeats);
+                    GetPrice(movieChoice, scheduleChoice, reservationName, numberOfSeats, bookedSeats, cinemaSeats, cinemaSeatName);
                     break;
                 case 3:
                     movieChoice = ChooseMovie();
@@ -361,7 +361,7 @@ public class TicketBookingSimulation {
         return scheduleChoice - 1;
     } // end of ScheduleMovie method
 
-    public static void GetPrice(int movieChoice, int scheduleChoice, String reservationName, int seatsReserved, int[] bookedSeats) {
+    public static void GetPrice(int movieChoice, int scheduleChoice, String reservationName, int seatsReserved, int[] bookedSeats, int[][][] cinemaSeats, String[][][] cinemaSeatName) {
         Scanner kbd = new Scanner(System.in);
         int[] schedulePrice = {450, 450, 950, 1500};
         String[] movieName = {"Action Blast", "Comedy Hour", "Drama Nights", "Sci-Fi Saga"};
@@ -370,20 +370,36 @@ public class TicketBookingSimulation {
         System.out.print("Enter payment amount: ");
         int cashTendered = Integer.parseInt(kbd.nextLine());
 
-        while (cashTendered < (schedulePrice[scheduleChoice] * seatsReserved)) { // Code for when the cash is not enough
-            System.out.println("[Notice]: The amount of cash tendered is not enough");
-            System.out.println("Would you like to make a different transaction or will you offer a new amount?");
-            System.out.println("[1] Enter new transaction (Return to menu)");
-            System.out.println("[2] Enter new amount");
-            int choice = Integer.parseInt(kbd.nextLine());
-            while (choice < 1 || choice > 2) { // Choice restriction
-                System.out.println("[Warning]: Please choose from the given choices.");
-                System.out.println("[1] Enter new transaction (Return to menu)");
-                System.out.println("[2] Enter new amount");
-                choice = Integer.parseInt(kbd.nextLine());
-            } // Choice restriction
+
+while (cashTendered < (schedulePrice[scheduleChoice] * seatsReserved)) {
+    System.out.println("[Notice]: The amount of cash tendered is not enough");
+    System.out.println("Would you like to make a different transaction or enter a new amount?");
+    System.out.println("[1] Enter new transaction (Return to menu)");
+    System.out.println("[2] Enter new amount");
+
+    int choice = Integer.parseInt(kbd.nextLine());
+
+    while (choice < 1 || choice > 2) {
+        System.out.println("[Warning]: Please choose from the given choices.");
+        System.out.println("[1] Enter new transaction (Return to menu)");
+        System.out.println("[2] Enter new amount");
+        choice = Integer.parseInt(kbd.nextLine());
+    }
+
+    if (choice == 1) {
+        for (int i = 0; i < bookedSeats.length; i++) {
+            int seatIndex = bookedSeats[i] - 1;
+            cinemaSeats[movieChoice][scheduleChoice][seatIndex] = 0;
+            cinemaSeatName[movieChoice][scheduleChoice][seatIndex] = "VACANT";
         }
 
+        System.out.println("Returning to main menu...");
+        return;
+    } else {
+        System.out.print("Enter new payment amount: ");
+        cashTendered = Integer.parseInt(kbd.nextLine());
+    }
+}
         System.out.println("Payment Successful! ");
         System.out.println("Change: ₱" + (cashTendered - (schedulePrice[scheduleChoice] * seatsReserved)));
         System.out.println("Booking confirmed for " + reservationName);
