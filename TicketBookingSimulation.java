@@ -96,6 +96,11 @@ public class TicketBookingSimulation {
                     }
 
                     int availableSeats = CheckAvailableSeats(cinemaSeatName, movieChoice, scheduleChoice, false); // Calculates available Seats by invoking CheckAvailableSeats method with given parameters
+                    
+                    if (availableSeats == 0) { // Returns to main menu if the seats of the showtime is fully occupied
+                        System.out.println("[Notice]: This showtime is fully booked.");
+                        break; // back to the main menu
+                    }
                     while (numberOfSeats < 1 || numberOfSeats > availableSeats) {
                         System.out.println("[Notice]: Only " + availableSeats + " seat(s) left.");
                         System.out.print("Enter number of seats to reserve: ");
@@ -123,7 +128,16 @@ public class TicketBookingSimulation {
                         cinemaSeatName[movieChoice][scheduleChoice][seatNumber - 1] = reservationName;
                         bookedSeats[seatsReserved] = seatNumber;
                     }
-                    GetPrice(movieChoice, scheduleChoice, reservationName, numberOfSeats, bookedSeats);
+                    boolean isPaid = GetPrice(movieChoice, scheduleChoice, reservationName, numberOfSeats, bookedSeats);
+                    if (!isPaid) {
+                        // Rollback: make the reserved seats vacant again
+                        for (int i = 0; i < bookedSeats.length; i++) {
+                            int seatIdx = bookedSeats[i] - 1;
+                            cinemaSeats[movieChoice][scheduleChoice][seatIdx] = 0;
+                            cinemaSeatName[movieChoice][scheduleChoice][seatIdx] = "VACANT";
+                        }
+                        System.out.println("[Notice]: Payment cancelled. Reserved seats are now vacant again.");
+                    }
                     break;
                 case 2: // Cancel Movie Ticket
                     movieChoice = ChooseMovie();
@@ -235,32 +249,37 @@ public class TicketBookingSimulation {
         return scheduleChoice - 1;
     } // end of ScheduleMovie method
 
-    public static void GetPrice(int movieChoice, int scheduleChoice, String reservationName, int seatsReserved, int[] bookedSeats) {
+    public static boolean GetPrice(int movieChoice, int scheduleChoice, String reservationName, int seatsReserved, int[] bookedSeats) {
         Scanner kbd = new Scanner(System.in);
         int[] schedulePrice = {450, 450, 950, 1500};
+        int totalCost = schedulePrice[scheduleChoice] * seatsReserved;
         String[] movieName = {"Action Blast", "Comedy Hour", "Drama Nights", "Sci-Fi Saga"};
         String[] schedule = {"1:00 PM", "3:00 PM", "5:00 PM", "7:00 PM"};
         System.out.println("Total cost: ₱" + (schedulePrice[scheduleChoice] * seatsReserved));
         System.out.print("Enter payment amount: ");
         int cashTendered = Integer.parseInt(kbd.nextLine());
 
-        while (cashTendered < (schedulePrice[scheduleChoice] * seatsReserved)) { // Code for when the cash is not enough
+        while (cashTendered < totalCost) { // Code for when the cash is not enough
             System.out.println("[Notice]: The amount of cash tendered is not enough");
             System.out.println("[1] Enter new amount");
             System.out.println("[2] Cancel payment");
+            System.out.print("Select an option: ");
             int choice = Integer.parseInt(kbd.nextLine());
             // [Choice Restriction]
             while (choice < 1 || choice > 2) {
                 System.out.println("[Warning]: Please choose from the given choices.");
                 System.out.println("[1] Enter new amount");
                 System.out.println("[2] Cancel payment");
+                System.out.print("Select an option: ");
                 choice = Integer.parseInt(kbd.nextLine());
             }
+            if (choice == 1) {
+                System.out.print("Enter new payment amount: ");
+                cashTendered = Integer.parseInt(kbd.nextLine()); // loop checks the new amount
+            } else {
+                return false; // Option 2: cancel payment
+            }
         }
-
-        System.out.print("Enter payment amount: ");
-        cashTendered = Integer.parseInt(kbd.nextLine());
-
 
         System.out.println("Payment Successful! ");
         System.out.println("Change: ₱" + (cashTendered - (schedulePrice[scheduleChoice] * seatsReserved)));
@@ -275,5 +294,6 @@ public class TicketBookingSimulation {
             }
         }
         System.out.println();
+        return true;
     } // end of GetPrice method
 } // end of TicketBookingSimulation method
